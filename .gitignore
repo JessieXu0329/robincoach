@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.cache/
+*.tsbuildinfo
+.env
+backend/data/content.json
+backend/uploads/
+*.log

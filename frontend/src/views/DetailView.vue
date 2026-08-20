@@ -29,6 +29,10 @@ onMounted(async () => {
         <h1>{{ item.title }}</h1>
         <p>{{ section?.name }}</p>
       </header>
+      <div v-if="item.ebookUrl" class="detail-read-action">
+        <RouterLink :to="`/read/${item.id}`" class="primary-button"><AppIcon name="book" :size="18" />开始阅读</RouterLink>
+        <span>沉浸式 Markdown 电子书</span>
+      </div>
       <figure v-if="item.imageUrl" class="detail-image"><img :src="item.imageUrl" :alt="item.title" /></figure>
       <div v-if="item.videoUrl" class="detail-video"><video :src="item.videoUrl" controls preload="metadata" :poster="item.imageUrl" /></div>
       <section v-if="item.description" class="detail-copy"><span class="copy-mark" /><p>{{ item.description }}</p></section>
@@ -40,4 +44,3 @@ onMounted(async () => {
     </article>
   </div>
 </template>
-

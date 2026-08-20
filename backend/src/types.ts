@@ -10,6 +10,8 @@ export interface ContentItem {
   description?: string
   imageUrl?: string
   videoUrl?: string
+  ebookUrl?: string
+  ebookType?: 'md' | 'pdf'
   createdAt: string
   updatedAt: string
 }
@@ -24,4 +26,3 @@ export interface TokenPayload {
 export interface AuthRequest extends Request {
   user?: TokenPayload
 }
-

@@ -33,7 +33,8 @@ function parsePayload(body: Record<string, unknown>, partial = false) {
   }
   return {
     ...(section ? { section } : {}), ...(title ? { title } : {}),
-    description: optionalText(body.description, 5000), imageUrl: optionalUrl(body.imageUrl), videoUrl: optionalUrl(body.videoUrl),
+    description: optionalText(body.description, 5000), imageUrl: optionalUrl(body.imageUrl), videoUrl: optionalUrl(body.videoUrl), ebookUrl: optionalUrl(body.ebookUrl),
+    ...(body.ebookType === 'md' || body.ebookType === 'pdf' ? { ebookType: body.ebookType as 'md' | 'pdf' } : {}),
   }
 }
 
@@ -55,4 +56,3 @@ router.delete('/content/:id', async (req: Request, res: Response) => {
 })
 
 export default router
-

@@ -11,8 +11,8 @@ const username = ref(''); const password = ref(''); const loginError = ref(''); 
 const activeSection = ref<SectionKey>('books')
 const items = ref<ContentItem[]>([]); const listLoading = ref(false); const panelOpen = ref(false)
 const saving = ref(false); const error = ref(''); const success = ref('')
-const uploadProgress = reactive({ image: 0, video: 0 })
-const form = reactive<{ id: string; title: string; description: string; imageUrl: string; videoUrl: string }>({ id: '', title: '', description: '', imageUrl: '', videoUrl: '' })
+const uploadProgress = reactive({ image: 0, video: 0, ebook: 0 })
+const form = reactive<{ id: string; title: string; description: string; imageUrl: string; videoUrl: string; ebookUrl: string; ebookType: 'md' | 'pdf' | '' }>({ id: '', title: '', description: '', imageUrl: '', videoUrl: '', ebookUrl: '', ebookType: '' })
 const currentMeta = computed(() => sectionMap[activeSection.value])
 
 async function adminLogin() {
@@ -33,27 +33,29 @@ async function loadItems() {
 }
 
 function resetForm() {
-  Object.assign(form, { id: '', title: '', description: '', imageUrl: '', videoUrl: '' })
-  uploadProgress.image = 0; uploadProgress.video = 0; error.value = ''; success.value = ''
+  Object.assign(form, { id: '', title: '', description: '', imageUrl: '', videoUrl: '', ebookUrl: '', ebookType: '' })
+  uploadProgress.image = 0; uploadProgress.video = 0; uploadProgress.ebook = 0; error.value = ''; success.value = ''
 }
 
 function createItem() { resetForm(); panelOpen.value = true }
 function editItem(item: ContentItem) {
-  Object.assign(form, { id: item.id, title: item.title, description: item.description || '', imageUrl: item.imageUrl || '', videoUrl: item.videoUrl || '' })
+  Object.assign(form, { id: item.id, title: item.title, description: item.description || '', imageUrl: item.imageUrl || '', videoUrl: item.videoUrl || '', ebookUrl: item.ebookUrl || '', ebookType: item.ebookType || '' })
   panelOpen.value = true; error.value = ''; success.value = ''
 }
 
-async function upload(kind: 'image' | 'video', event: Event) {
+async function upload(kind: 'image' | 'video' | 'ebook', event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
-  const max = kind === 'image' ? 10 * 1024 * 1024 : 300 * 1024 * 1024
-  if (file.size > max) { error.value = kind === 'image' ? '图片不能超过 10MB' : '视频不能超过 300MB'; input.value = ''; return }
+  const max = kind === 'image' ? 10 * 1024 * 1024 : kind === 'video' ? 300 * 1024 * 1024 : 20 * 1024 * 1024
+  if (kind === 'ebook' && !/\.(md|pdf)$/i.test(file.name)) { error.value = '电子书仅支持 .md 或 .pdf 格式'; input.value = ''; return }
+  if (file.size > max) { error.value = kind === 'image' ? '图片不能超过 10MB' : kind === 'video' ? '视频不能超过 300MB' : 'Markdown 电子书不能超过 20MB'; input.value = ''; return }
   error.value = ''; uploadProgress[kind] = 1
   try {
     const { data } = await uploadApi.file(kind, file, (value) => uploadProgress[kind] = value)
-    form[kind === 'image' ? 'imageUrl' : 'videoUrl'] = data.url
-    success.value = `${kind === 'image' ? '图片' : '视频'}上传成功`
+    form[kind === 'image' ? 'imageUrl' : kind === 'video' ? 'videoUrl' : 'ebookUrl'] = data.url
+    if (kind === 'ebook') form.ebookType = file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'md'
+    success.value = `${kind === 'image' ? '图片' : kind === 'video' ? '视频' : '电子书'}上传成功`
   } catch (e) { error.value = readableError(e, '上传失败，请检查 COS 配置') }
   finally { uploadProgress[kind] = 0; input.value = '' }
 }
@@ -67,6 +69,8 @@ async function save() {
     description: form.description.trim() || undefined,
     imageUrl: form.imageUrl || undefined,
     videoUrl: form.videoUrl || undefined,
+    ebookUrl: activeSection.value === 'books' ? form.ebookUrl || undefined : undefined,
+    ebookType: activeSection.value === 'books' ? form.ebookType || undefined : undefined,
   }
   try {
     if (form.id) await contentApi.update(form.id, payload)
@@ -122,7 +126,7 @@ onMounted(async () => { await initialize(); if (isAdmin.value) await loadItems()
               <div class="admin-thumb">
                 <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.title" />
                 <AppIcon v-else :name="currentMeta.icon" :size="25" />
-                <span v-if="item.videoUrl"><AppIcon name="video" :size="13" /></span>
+                <span v-if="item.videoUrl || item.ebookUrl"><AppIcon :name="item.ebookUrl ? 'document' : 'video'" :size="13" /></span>
               </div>
               <div class="admin-item-copy"><h3>{{ item.title }}</h3><p>{{ item.description || '暂无描述' }}</p><small>更新于 {{ new Date(item.updatedAt).toLocaleDateString('zh-CN') }}</small></div>
               <div class="admin-actions"><button title="编辑" @click="editItem(item)"><AppIcon name="edit" :size="18" /></button><button class="danger" title="删除" @click="removeItem(item)"><AppIcon name="delete" :size="18" /></button></div>
@@ -152,12 +156,26 @@ onMounted(async () => { await initialize(); if (isAdmin.value) await loadItems()
                 <label v-else class="upload-zone"><input type="file" accept="video/*" @change="upload('video', $event)" /><AppIcon name="video" :size="28" /><span>{{ uploadProgress.video ? `上传中 ${uploadProgress.video}%` : '选择视频上传' }}</span><i v-if="uploadProgress.video" :style="{ width: `${uploadProgress.video}%` }" /></label>
               </div>
             </div>
+            <div v-if="activeSection === 'books'" class="ebook-upload-block">
+              <div class="upload-title"><AppIcon name="document" :size="18" /><span>Markdown 电子书</span><small>选填 · .md · 最大 20MB</small></div>
+              <div v-if="form.ebookUrl" class="ebook-ready">
+                <span class="ebook-file-icon"><AppIcon name="document" :size="24" /></span>
+                <div><strong>{{ form.ebookType === 'pdf' ? 'PDF 电子书已上传' : 'Markdown 电子书已上传' }}</strong><small>读者端将显示“开始阅读”按钮</small></div>
+                <button @click="form.ebookUrl = ''"><AppIcon name="delete" :size="16" />移除</button>
+              </div>
+              <label v-else class="ebook-upload-zone">
+                <input type="file" accept=".md,.pdf,text/markdown,text/plain,application/pdf" @change="upload('ebook', $event)" />
+                <AppIcon name="document" :size="25" />
+                <span>{{ uploadProgress.ebook ? `上传中 ${uploadProgress.ebook}%` : '选择 Markdown 或 PDF 文件上传' }}</span>
+                <small>支持 .md 与 .pdf，用户端将进入电子书阅读页面</small>
+                <i v-if="uploadProgress.ebook" :style="{ width: `${uploadProgress.ebook}%` }" />
+              </label>
+            </div>
             <p v-if="error" class="form-error">{{ error }}</p><p v-if="success" class="form-success">{{ success }}</p>
           </div>
-          <footer><button class="secondary-button" @click="panelOpen = false">取消</button><button class="primary-button" :disabled="saving || !!uploadProgress.image || !!uploadProgress.video" @click="save">{{ saving ? '保存中…' : '保存并发布' }}</button></footer>
+          <footer><button class="secondary-button" @click="panelOpen = false">取消</button><button class="primary-button" :disabled="saving || !!uploadProgress.image || !!uploadProgress.video || !!uploadProgress.ebook" @click="save">{{ saving ? '保存中…' : '保存并发布' }}</button></footer>
         </section>
       </div>
     </Teleport>
   </div>
 </template>
-

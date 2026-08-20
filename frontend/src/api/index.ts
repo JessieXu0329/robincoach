@@ -12,6 +12,7 @@ api.interceptors.request.use((config) => {
 export const contentApi = {
   list: (section: SectionKey) => api.get<ContentItem[]>('/api/content', { params: { section } }),
   get: (id: string) => api.get<ContentItem>(`/api/content/${id}`),
+  getEbook: (id: string) => api.get<ArrayBuffer>(`/api/content/${id}/ebook`, { responseType: 'arraybuffer', timeout: 30000 }),
   create: (payload: Partial<ContentItem>) => api.post<ContentItem>('/api/admin/content', payload),
   update: (id: string, payload: Partial<ContentItem>) => api.put<ContentItem>(`/api/admin/content/${id}`, payload),
   remove: (id: string) => api.delete(`/api/admin/content/${id}`),
@@ -25,7 +26,7 @@ export const authApi = {
 }
 
 export const uploadApi = {
-  file: (kind: 'image' | 'video', file: File, onProgress?: (value: number) => void) => {
+  file: (kind: 'image' | 'video' | 'ebook', file: File, onProgress?: (value: number) => void) => {
     const body = new FormData()
     body.append(kind, file)
     return api.post<{ url: string }>(`/api/admin/upload/${kind}`, body, {
@@ -41,4 +42,3 @@ export function readableError(error: unknown, fallback: string) {
   if (axios.isAxiosError(error)) return error.response?.data?.error || fallback
   return fallback
 }
-

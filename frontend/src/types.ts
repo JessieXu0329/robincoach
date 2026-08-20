@@ -7,6 +7,8 @@ export interface ContentItem {
   description?: string
   imageUrl?: string
   videoUrl?: string
+  ebookUrl?: string
+  ebookType?: 'md' | 'pdf'
   createdAt: string
   updatedAt: string
 }
@@ -22,9 +24,9 @@ export interface SectionMeta {
   key: SectionKey
   path: string
   name: string
+  navName: string
   eyebrow: string
   intro: string
   cardClass: string
   icon: string
 }
-

@@ -10,6 +10,12 @@ defineProps<{ name: string; size?: number }>()
     <template v-else-if="name === 'book'">
       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 21.5v-16Z" /><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H15a2 2 0 0 0-2 2v16a2 2 0 0 1 2-2h2.5a2.5 2.5 0 0 1 2.5 2.5v-16Z" />
     </template>
+    <template v-else-if="name === 'document'">
+      <path d="M6 3h8l4 4v14H6V3Z" /><path d="M14 3v5h5M9 12h6m-6 4h6" />
+    </template>
+    <template v-else-if="name === 'contents'">
+      <path d="M8 6h12M8 12h12M8 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+    </template>
     <template v-else-if="name === 'film'">
       <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 5v14M17 5v14M3 9h4m10 0h4M3 15h4m10 0h4" />
     </template>
@@ -24,6 +30,9 @@ defineProps<{ name: string; size?: number }>()
     </template>
     <template v-else-if="name === 'speech'">
       <path d="M12 14a4 4 0 0 0 4-4V7a4 4 0 0 0-8 0v3a4 4 0 0 0 4 4Z" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
+    </template>
+    <template v-else-if="name === 'research'">
+      <circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5M8 8h5m-5 3h3" />
     </template>
     <template v-else-if="name === 'daily'">
       <path d="M4 20V10m5 10V6m5 14v-7m5 7V3" /><path d="m3 7 5-4 5 4 7-5" />
@@ -70,4 +79,3 @@ defineProps<{ name: string; size?: number }>()
 <style scoped>
 .app-icon { display: block; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 </style>
-

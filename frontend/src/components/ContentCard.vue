@@ -20,8 +20,7 @@ defineProps<{ item: ContentItem; section: SectionMeta }>()
       <h3>{{ item.title }}</h3>
       <div v-if="item.description" class="card-description">{{ item.description }}</div>
       <div v-else class="card-description quiet">等待更多内容</div>
-      <span class="card-action">查看内容 <AppIcon name="arrow" :size="16" /></span>
+      <span class="card-action">{{ item.ebookUrl ? '开始阅读' : '查看内容' }} <AppIcon name="arrow" :size="16" /></span>
     </div>
   </RouterLink>
 </template>
-
